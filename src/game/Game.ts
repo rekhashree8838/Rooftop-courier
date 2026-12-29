@@ -18,6 +18,8 @@ export type GameState =
   | 'victory'
   | 'game_over';
 
+type MenuScreen = 'main' | 'levels' | 'instructions' | 'settings';
+
 interface DeliveryEffect {
   x: number;
   y: number;
@@ -37,6 +39,10 @@ export class Game {
   private currentLevel = 1;
   private timeRemaining: number = GAME_CONFIG.ROUND_DURATION;
   private state: GameState = 'menu';
+  private menuScreen: MenuScreen = 'main';
+  private menuIndex = 0;
+  private relaxedTimer = false;
+  private imageSmoothing = false;
   private elapsedTime = 0;
   private input: InputState = { left: false, right: false, jump: false };
   private running = false;
@@ -76,8 +82,8 @@ export class Game {
 
   private handleKey(code: string, pressed: boolean): void {
     if (pressed) {
-      if (this.state === 'menu' && (code === 'Enter' || code === 'Space')) {
-        this.startLevel(1, true);
+      if (this.state === 'menu') {
+        this.handleMenuKey(code);
         return;
       }
       if (this.state === 'level_complete' && (code === 'Enter' || code === 'Space')) {
@@ -85,7 +91,9 @@ export class Game {
         return;
       }
       if ((this.state === 'victory' || this.state === 'game_over') && (code === 'KeyR' || code === 'Enter')) {
-        this.startLevel(1, true);
+        this.state = 'menu';
+        this.menuScreen = 'main';
+        this.menuIndex = 0;
         return;
       }
       if ((code === 'KeyP' || code === 'Escape') && (this.state === 'playing' || this.state === 'paused')) {
@@ -96,6 +104,63 @@ export class Game {
     if (code === 'ArrowLeft' || code === 'KeyA') this.input.left = pressed;
     if (code === 'ArrowRight' || code === 'KeyD') this.input.right = pressed;
     if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') this.input.jump = pressed;
+  }
+
+  private handleMenuKey(code: string): void {
+    const optionCounts: Record<MenuScreen, number> = {
+      main: 4,
+      levels: 3,
+      instructions: 1,
+      settings: 3,
+    };
+    const count = optionCounts[this.menuScreen];
+
+    if (code === 'ArrowUp' || code === 'KeyW') {
+      this.menuIndex = (this.menuIndex - 1 + count) % count;
+    } else if (code === 'ArrowDown' || code === 'KeyS') {
+      this.menuIndex = (this.menuIndex + 1) % count;
+    } else if (code === 'Escape' && this.menuScreen !== 'main') {
+      this.menuScreen = 'main';
+      this.menuIndex = 0;
+    } else if (code === 'Enter' || code === 'Space') {
+      this.activateMenuOption();
+    }
+  }
+
+  private activateMenuOption(): void {
+    if (this.menuScreen === 'main') {
+      if (this.menuIndex === 0) this.startLevel(1, true);
+      else if (this.menuIndex === 1) {
+        this.menuScreen = 'levels';
+        this.menuIndex = 0;
+      } else if (this.menuIndex === 2) {
+        this.menuScreen = 'instructions';
+        this.menuIndex = 0;
+      } else if (this.menuIndex === 3) {
+        this.menuScreen = 'settings';
+        this.menuIndex = 0;
+      }
+    } else if (this.menuScreen === 'levels') {
+      if (this.menuIndex === 0) this.startLevel(1, true);
+      else if (this.menuIndex === 1) this.startLevel(2, true);
+      else {
+        this.menuScreen = 'main';
+        this.menuIndex = 1;
+      }
+    } else if (this.menuScreen === 'instructions') {
+      this.menuScreen = 'main';
+      this.menuIndex = 2;
+    } else if (this.menuScreen === 'settings') {
+      if (this.menuIndex === 0) {
+        this.imageSmoothing = !this.imageSmoothing;
+        this.ctx.imageSmoothingEnabled = this.imageSmoothing;
+      } else if (this.menuIndex === 1) {
+        this.relaxedTimer = !this.relaxedTimer;
+      } else {
+        this.menuScreen = 'main';
+        this.menuIndex = 3;
+      }
+    }
   }
 
   private startLevel(levelNumber: number, resetScore: boolean): void {
@@ -109,7 +174,8 @@ export class Game {
     if (resetScore) {
       this.score = 0;
     }
-    this.timeRemaining = levelNumber === 1 ? GAME_CONFIG.ROUND_DURATION : 45;
+    const baseTime = levelNumber === 1 ? GAME_CONFIG.ROUND_DURATION : 45;
+    this.timeRemaining = baseTime + (this.relaxedTimer ? 20 : 0);
     this.state = 'playing';
   }
 
@@ -330,7 +396,7 @@ export class Game {
 
     // State overlays
     if (this.state === 'menu') {
-      this.renderOverlay('ROOFTOP COURIER', 'Press Enter or Space to Start');
+      this.renderTitleScreen();
     } else if (this.state === 'paused') {
       this.renderOverlay('PAUSED', 'Press P or Esc to Resume');
     } else if (this.state === 'level_complete') {
@@ -363,6 +429,70 @@ export class Game {
     this.ctx.fillStyle = '#cbd5e1';
     this.ctx.font = '500 16px system-ui, sans-serif';
     this.ctx.fillText(subtitle, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 + 14);
+    this.ctx.textAlign = 'left';
+  }
+
+  private renderTitleScreen(): void {
+    this.ctx.fillStyle = 'rgba(11, 13, 26, 0.82)';
+    this.ctx.fillRect(0, 0, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT);
+
+    this.ctx.textAlign = 'center';
+    this.ctx.fillStyle = '#38bdf8';
+    this.ctx.font = '800 44px system-ui, sans-serif';
+    this.ctx.fillText('ROOFTOP COURIER', GAME_CONFIG.WIDTH / 2, 72);
+
+    this.ctx.fillStyle = '#94a3b8';
+    this.ctx.font = '500 15px system-ui, sans-serif';
+    this.ctx.fillText('Deliver fast. Keep your balance.', GAME_CONFIG.WIDTH / 2, 126);
+
+    const drawOptions = (items: string[], startY: number) => {
+      items.forEach((label, idx) => {
+        const y = startY + idx * 46;
+        const selected = idx === this.menuIndex;
+        if (selected) {
+          this.ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+          this.ctx.fillRect(GAME_CONFIG.WIDTH / 2 - 150, y - 8, 300, 36);
+          this.ctx.strokeStyle = '#38bdf8';
+          this.ctx.strokeRect(GAME_CONFIG.WIDTH / 2 - 150, y - 8, 300, 36);
+        }
+        this.ctx.fillStyle = selected ? '#f8fafc' : '#94a3b8';
+        this.ctx.font = selected ? '700 18px system-ui, sans-serif' : '500 17px system-ui, sans-serif';
+        this.ctx.fillText(label, GAME_CONFIG.WIDTH / 2, y);
+      });
+    };
+
+    if (this.menuScreen === 'main') {
+      drawOptions(['Play', 'Level Select', 'Instructions', 'Settings'], 190);
+    } else if (this.menuScreen === 'levels') {
+      drawOptions(['Level 1: First Shift', 'Level 2: Skyline Rush', 'Back'], 200);
+    } else if (this.menuScreen === 'instructions') {
+      const lines = [
+        'Move: A / D or Arrow Keys   •   Jump: Space / W / Up',
+        'Collect packages and reach the green DROP zone.',
+        'Hard landings & sharp turns reduce Stability — don’t drop your cargo!',
+      ];
+      this.ctx.fillStyle = '#e2e8f0';
+      this.ctx.font = '500 15px system-ui, sans-serif';
+      lines.forEach((line, i) => this.ctx.fillText(line, GAME_CONFIG.WIDTH / 2, 195 + i * 32));
+      drawOptions(['Back'], 330);
+    } else if (this.menuScreen === 'settings') {
+      drawOptions(
+        [
+          `Image Smoothing: ${this.imageSmoothing ? 'On' : 'Off'}`,
+          `Timer Mode: ${this.relaxedTimer ? 'Relaxed (+20s)' : 'Standard'}`,
+          'Back',
+        ],
+        200,
+      );
+    }
+
+    this.ctx.fillStyle = '#64748b';
+    this.ctx.font = '500 12px system-ui, sans-serif';
+    this.ctx.fillText(
+      'Navigate: ↑/↓ or W/S   •   Select: Enter/Space   •   Back: Esc',
+      GAME_CONFIG.WIDTH / 2,
+      GAME_CONFIG.HEIGHT - 34,
+    );
     this.ctx.textAlign = 'left';
   }
 }
