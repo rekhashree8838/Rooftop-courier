@@ -25,6 +25,7 @@ export class Game {
   private deliveryZones: DeliveryZone[] = createDeliveryZones();
   private deliveryEffects: DeliveryEffect[] = [];
   private deliveredCount = 0;
+  private score = 0;
   private elapsedTime = 0;
   private input: InputState = { left: false, right: false, jump: false };
   private running = false;
@@ -147,6 +148,12 @@ export class Game {
           this.player.y + this.player.height > zone.y;
         if (overlaps) {
           const count = this.player.carriedCount;
+          const basePoints = count * 100;
+          const stabilityBonus = Math.round(this.player.stability * 0.5) * count;
+          const comboBonus = count > 1 ? (count - 1) * 50 : 0;
+          const pointsEarned = basePoints + stabilityBonus + comboBonus;
+
+          this.score += pointsEarned;
           this.deliveredCount += count;
           zone.deliveredCount += count;
           this.player.carriedCount = 0;
@@ -154,7 +161,7 @@ export class Game {
           this.deliveryEffects.push({
             x: zone.x + zone.width / 2,
             y: zone.y - 10,
-            text: `+${count} Delivered!`,
+            text: `+${pointsEarned} pts!`,
             timer: 1.2,
           });
         }
@@ -194,27 +201,31 @@ export class Game {
     const total = this.packages.length;
 
     this.ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-    this.ctx.fillRect(16, 16, 220, 80);
+    this.ctx.fillRect(16, 16, 220, 102);
     this.ctx.strokeStyle = '#334155';
     this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(16, 16, 220, 80);
+    this.ctx.strokeRect(16, 16, 220, 102);
+
+    this.ctx.fillStyle = '#38bdf8';
+    this.ctx.font = '700 16px system-ui, sans-serif';
+    this.ctx.fillText(`Score: ${this.score}`, 28, 24);
 
     this.ctx.fillStyle = '#4ade80';
-    this.ctx.font = '600 15px system-ui, sans-serif';
-    this.ctx.fillText(`Delivered: ${this.deliveredCount} / ${total}`, 28, 26);
+    this.ctx.font = '600 14px system-ui, sans-serif';
+    this.ctx.fillText(`Delivered: ${this.deliveredCount} / ${total}`, 28, 46);
 
     this.ctx.fillStyle = '#fbbf24';
     this.ctx.font = '500 13px system-ui, sans-serif';
-    this.ctx.fillText(`Carrying: ${this.player.carriedCount}`, 28, 48);
+    this.ctx.fillText(`Carrying: ${this.player.carriedCount}`, 28, 68);
 
     // Stability bar
     const stab = Math.round(this.player.stability);
     this.ctx.fillStyle = '#94a3b8';
     this.ctx.font = '500 12px system-ui, sans-serif';
-    this.ctx.fillText('Stability', 28, 70);
+    this.ctx.fillText('Stability', 28, 90);
 
     const barX = 90;
-    const barY = 71;
+    const barY = 91;
     const barW = 128;
     const barH = 10;
     this.ctx.fillStyle = '#1e293b';
