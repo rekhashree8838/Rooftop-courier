@@ -17,6 +17,18 @@ export interface Obstacle extends Platform {
   kind: 'vent' | 'tank' | 'pipe';
 }
 
+export interface MovingPlatform extends Platform {
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  speed: number;
+  progress: number;
+  direction: 1 | -1;
+  dx: number;
+  dy: number;
+}
+
 interface BgBuilding {
   x: number;
   width: number;
@@ -59,8 +71,39 @@ export class Level {
 
   public readonly platforms: Platform[] = [
     { x: 230, y: 305, width: 46, height: 10 },
-    { x: 472, y: 280, width: 52, height: 10 },
-    { x: 725, y: 260, width: 54, height: 10 },
+  ];
+
+  public readonly movingPlatforms: MovingPlatform[] = [
+    {
+      x: 465,
+      y: 285,
+      width: 58,
+      height: 12,
+      startX: 460,
+      startY: 285,
+      endX: 525,
+      endY: 285,
+      speed: 0.75,
+      progress: 0,
+      direction: 1,
+      dx: 0,
+      dy: 0,
+    },
+    {
+      x: 725,
+      y: 310,
+      width: 56,
+      height: 12,
+      startX: 725,
+      startY: 330,
+      endX: 725,
+      endY: 245,
+      speed: 0.65,
+      progress: 0.5,
+      direction: 1,
+      dx: 0,
+      dy: 0,
+    },
   ];
 
   private readonly bgBuildings: BgBuilding[] = [
@@ -92,12 +135,34 @@ export class Level {
     return this.obstacles;
   }
 
+  public update(dt: number): void {
+    for (const mp of this.movingPlatforms) {
+      const prevX = mp.x;
+      const prevY = mp.y;
+
+      mp.progress += mp.speed * mp.direction * dt;
+      if (mp.progress >= 1) {
+        mp.progress = 1;
+        mp.direction = -1;
+      } else if (mp.progress <= 0) {
+        mp.progress = 0;
+        mp.direction = 1;
+      }
+
+      mp.x = mp.startX + (mp.endX - mp.startX) * mp.progress;
+      mp.y = mp.startY + (mp.endY - mp.startY) * mp.progress;
+      mp.dx = mp.x - prevX;
+      mp.dy = mp.y - prevY;
+    }
+  }
+
   public render(ctx: CanvasRenderingContext2D): void {
     this.renderSky(ctx);
     this.renderBackgroundSkyline(ctx);
     this.renderBuildings(ctx);
     this.renderObstacles(ctx);
     this.renderPlatforms(ctx);
+    this.renderMovingPlatforms(ctx);
   }
 
   private renderSky(ctx: CanvasRenderingContext2D): void {
@@ -208,6 +273,15 @@ export class Level {
       ctx.fillRect(p.x, p.y, p.width, p.height);
       ctx.fillStyle = '#94a3b8';
       ctx.fillRect(p.x, p.y, p.width, 3);
+    }
+  }
+
+  private renderMovingPlatforms(ctx: CanvasRenderingContext2D): void {
+    for (const mp of this.movingPlatforms) {
+      ctx.fillStyle = '#b45309';
+      ctx.fillRect(mp.x, mp.y, mp.width, mp.height);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(mp.x, mp.y, mp.width, 4);
     }
   }
 }

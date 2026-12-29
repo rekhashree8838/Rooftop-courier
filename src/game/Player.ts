@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from '../utils/constants';
-import type { Platform } from './Level';
+import type { MovingPlatform, Platform } from './Level';
 
 export type PlayerAnimState = 'idle' | 'running' | 'jumping' | 'falling';
 
@@ -28,6 +28,7 @@ export class Player {
   private wasJumpPressed = false;
   private prevFacing: 1 | -1 = 1;
   private droppedPackageThisFrame = false;
+  private ridingPlatform: MovingPlatform | null = null;
 
   constructor(startX = 80, startY = 300) {
     this.x = startX;
@@ -39,7 +40,13 @@ export class Player {
     input: InputState,
     solids: Platform[],
     oneWayPlatforms: Platform[] = [],
+    movingPlatforms: MovingPlatform[] = [],
   ): void {
+    // Carry player along with moving platform if riding one
+    if (this.ridingPlatform) {
+      this.x += this.ridingPlatform.dx;
+      this.y += this.ridingPlatform.dy;
+    }
     // Horizontal movement & direction
     if (input.left && !input.right) {
       this.vx = -GAME_CONFIG.PLAYER_SPEED;
@@ -111,6 +118,7 @@ export class Player {
     const wasGrounded = this.grounded;
     this.y += this.vy * dt;
     this.grounded = false;
+    this.ridingPlatform = null;
 
     for (const s of solids) {
       if (this.overlaps(s)) {
@@ -134,6 +142,21 @@ export class Player {
           this.y = p.y - this.height;
           this.vy = 0;
           this.grounded = true;
+          break;
+        }
+      }
+    }
+
+    // Moving platform landing & riding
+    if (!this.grounded && this.vy >= 0) {
+      for (const mp of movingPlatforms) {
+        const withinX = this.x + this.width > mp.x + 2 && this.x < mp.x + mp.width - 2;
+        const crossedTop = prevBottom <= mp.y + 8 + Math.abs(mp.dy) && this.y + this.height >= mp.y;
+        if (withinX && crossedTop) {
+          this.y = mp.y - this.height;
+          this.vy = 0;
+          this.grounded = true;
+          this.ridingPlatform = mp;
           break;
         }
       }

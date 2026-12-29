@@ -82,8 +82,15 @@ export class Game {
 
   private update(dt: number): void {
     this.elapsedTime += dt;
+    this.level.update(dt);
     const solids = [...this.level.buildings, ...this.level.getSolidObstacles()];
-    this.player.update(dt, this.input, solids, this.level.platforms);
+    this.player.update(
+      dt,
+      this.input,
+      solids,
+      this.level.platforms,
+      this.level.movingPlatforms,
+    );
 
     // Spawn dropped package if stability hit 0
     if (this.player.consumeDroppedPackage()) {
