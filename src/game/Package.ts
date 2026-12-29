@@ -19,16 +19,15 @@ export interface DeliveryZone {
 
 export function createDeliveryZones(): DeliveryZone[] {
   return [
-    { id: 1, x: 890, y: 266, width: 44, height: 44, deliveredCount: 0 },
+    { id: 1, x: 890, y: 296, width: 44, height: 44, deliveredCount: 0 },
   ];
 }
 
 export function createPackages(): DeliveryPackage[] {
   return [
-    { id: 1, x: 140, y: 348, width: 22, height: 22, collected: false },
-    { id: 2, x: 350, y: 308, width: 22, height: 22, collected: false },
-    { id: 3, x: 590, y: 368, width: 22, height: 22, collected: false },
-    { id: 4, x: 840, y: 278, width: 22, height: 22, collected: false },
+    { id: 1, x: 110, y: 358, width: 22, height: 22, collected: false },
+    { id: 2, x: 340, y: 333, width: 22, height: 22, collected: false },
+    { id: 3, x: 635, y: 348, width: 22, height: 22, collected: false },
   ];
 }
 
