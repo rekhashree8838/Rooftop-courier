@@ -10,6 +10,14 @@ import {
 } from './Package';
 import { Player, type InputState } from './Player';
 
+export type GameState =
+  | 'menu'
+  | 'playing'
+  | 'paused'
+  | 'level_complete'
+  | 'victory'
+  | 'game_over';
+
 interface DeliveryEffect {
   x: number;
   y: number;
@@ -28,8 +36,7 @@ export class Game {
   private score = 0;
   private currentLevel = 1;
   private timeRemaining: number = GAME_CONFIG.ROUND_DURATION;
-  private paused = false;
-  private gameOver = false;
+  private state: GameState = 'menu';
   private elapsedTime = 0;
   private input: InputState = { left: false, right: false, jump: false };
   private running = false;
@@ -69,10 +76,21 @@ export class Game {
 
   private handleKey(code: string, pressed: boolean): void {
     if (pressed) {
-      if ((code === 'KeyP' || code === 'Escape') && !this.gameOver) {
-        this.paused = !this.paused;
-      } else if (code === 'KeyR' && this.gameOver) {
-        this.reset();
+      if (this.state === 'menu' && (code === 'Enter' || code === 'Space')) {
+        this.startLevel(1, true);
+        return;
+      }
+      if (this.state === 'level_complete' && (code === 'Enter' || code === 'Space')) {
+        this.startLevel(this.currentLevel + 1, false);
+        return;
+      }
+      if ((this.state === 'victory' || this.state === 'game_over') && (code === 'KeyR' || code === 'Enter')) {
+        this.startLevel(1, true);
+        return;
+      }
+      if ((code === 'KeyP' || code === 'Escape') && (this.state === 'playing' || this.state === 'paused')) {
+        this.state = this.state === 'playing' ? 'paused' : 'playing';
+        return;
       }
     }
     if (code === 'ArrowLeft' || code === 'KeyA') this.input.left = pressed;
@@ -80,16 +98,19 @@ export class Game {
     if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') this.input.jump = pressed;
   }
 
-  private reset(): void {
+  private startLevel(levelNumber: number, resetScore: boolean): void {
+    this.currentLevel = levelNumber;
+    this.level = new Level(levelNumber);
     this.player = new Player(80, 300);
-    this.packages = createPackages();
-    this.deliveryZones = createDeliveryZones();
+    this.packages = createPackages(levelNumber);
+    this.deliveryZones = createDeliveryZones(levelNumber);
     this.deliveryEffects = [];
     this.deliveredCount = 0;
-    this.score = 0;
-    this.timeRemaining = GAME_CONFIG.ROUND_DURATION;
-    this.paused = false;
-    this.gameOver = false;
+    if (resetScore) {
+      this.score = 0;
+    }
+    this.timeRemaining = levelNumber === 1 ? GAME_CONFIG.ROUND_DURATION : 45;
+    this.state = 'playing';
   }
 
   /** Start the main requestAnimationFrame loop. */
@@ -122,12 +143,12 @@ export class Game {
   }
 
   private update(dt: number): void {
-    if (this.paused || this.gameOver) return;
+    if (this.state !== 'playing') return;
 
     this.elapsedTime += dt;
     this.timeRemaining = Math.max(0, this.timeRemaining - dt);
     if (this.timeRemaining <= 0) {
-      this.gameOver = true;
+      this.state = 'game_over';
       return;
     }
 
@@ -196,15 +217,9 @@ export class Game {
             timer: 1.2,
           });
 
-          // Advance to Level 2 when all packages in Level 1 are delivered
-          if (this.deliveredCount >= this.packages.length && this.currentLevel === 1) {
-            this.currentLevel = 2;
-            this.level = new Level(2);
-            this.player = new Player(80, 300);
-            this.packages = createPackages(2);
-            this.deliveryZones = createDeliveryZones(2);
-            this.deliveredCount = 0;
-            this.timeRemaining = 45;
+          // Check level completion / victory
+          if (this.deliveredCount >= this.packages.length) {
+            this.state = this.currentLevel === 1 ? 'level_complete' : 'victory';
           }
         }
       }
@@ -313,13 +328,25 @@ export class Game {
       GAME_CONFIG.HEIGHT - 22,
     );
 
-    // Pause / Game Over overlays
-    if (this.paused) {
+    // State overlays
+    if (this.state === 'menu') {
+      this.renderOverlay('ROOFTOP COURIER', 'Press Enter or Space to Start');
+    } else if (this.state === 'paused') {
       this.renderOverlay('PAUSED', 'Press P or Esc to Resume');
-    } else if (this.gameOver) {
+    } else if (this.state === 'level_complete') {
+      this.renderOverlay(
+        `LEVEL ${this.currentLevel} COMPLETE!`,
+        `Score: ${this.score}  —  Press Enter or Space for Level 2`,
+      );
+    } else if (this.state === 'victory') {
+      this.renderOverlay(
+        'VICTORY!',
+        `All Deliveries Complete! Final Score: ${this.score}  —  Press R or Enter to Play Again`,
+      );
+    } else if (this.state === 'game_over') {
       this.renderOverlay(
         "TIME'S UP!",
-        `Score: ${this.score}  |  Delivered: ${this.deliveredCount}/${total}  —  Press R to Restart`,
+        `Score: ${this.score}  |  Delivered: ${this.deliveredCount}/${total}  —  Press R or Enter to Retry`,
       );
     }
   }
