@@ -1,13 +1,30 @@
 import { GAME_CONFIG } from '../utils/constants';
 import { Level } from './Level';
-import { createPackages, renderPackages, type DeliveryPackage } from './Package';
+import {
+  createDeliveryZones,
+  createPackages,
+  renderDeliveryZones,
+  renderPackages,
+  type DeliveryPackage,
+  type DeliveryZone,
+} from './Package';
 import { Player, type InputState } from './Player';
+
+interface DeliveryEffect {
+  x: number;
+  y: number;
+  text: string;
+  timer: number;
+}
 
 export class Game {
   private ctx: CanvasRenderingContext2D;
   private level = new Level();
   private player = new Player(80, 300);
   private packages: DeliveryPackage[] = createPackages();
+  private deliveryZones: DeliveryZone[] = createDeliveryZones();
+  private deliveryEffects: DeliveryEffect[] = [];
+  private deliveredCount = 0;
   private elapsedTime = 0;
   private input: InputState = { left: false, right: false, jump: false };
   private running = false;
@@ -120,17 +137,60 @@ export class Game {
         this.player.carriedCount += 1;
       }
     }
+    // Package delivery detection
+    if (this.player.carriedCount > 0) {
+      for (const zone of this.deliveryZones) {
+        const overlaps =
+          this.player.x < zone.x + zone.width &&
+          this.player.x + this.player.width > zone.x &&
+          this.player.y < zone.y + zone.height &&
+          this.player.y + this.player.height > zone.y;
+        if (overlaps) {
+          const count = this.player.carriedCount;
+          this.deliveredCount += count;
+          zone.deliveredCount += count;
+          this.player.carriedCount = 0;
+          this.player.stability = 100;
+          this.deliveryEffects.push({
+            x: zone.x + zone.width / 2,
+            y: zone.y - 10,
+            text: `+${count} Delivered!`,
+            timer: 1.2,
+          });
+        }
+      }
+    }
+
+    // Update delivery animations
+    for (let i = this.deliveryEffects.length - 1; i >= 0; i--) {
+      const fx = this.deliveryEffects[i];
+      fx.y -= 28 * dt;
+      fx.timer -= dt;
+      if (fx.timer <= 0) {
+        this.deliveryEffects.splice(i, 1);
+      }
+    }
   }
 
   private render(): void {
     this.level.render(this.ctx);
+    renderDeliveryZones(this.ctx, this.deliveryZones, this.elapsedTime);
     renderPackages(this.ctx, this.packages, this.elapsedTime);
     this.player.render(this.ctx);
+    this.renderDeliveryEffects();
     this.renderHud();
   }
 
+  private renderDeliveryEffects(): void {
+    for (const fx of this.deliveryEffects) {
+      const alpha = Math.min(1, fx.timer / 0.4);
+      this.ctx.fillStyle = `rgba(74, 222, 128, ${alpha})`;
+      this.ctx.font = '700 14px system-ui, sans-serif';
+      this.ctx.fillText(fx.text, fx.x - 40, fx.y);
+    }
+  }
+
   private renderHud(): void {
-    const collected = this.packages.filter((p) => p.collected).length;
     const total = this.packages.length;
 
     this.ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
@@ -139,9 +199,9 @@ export class Game {
     this.ctx.lineWidth = 1;
     this.ctx.strokeRect(16, 16, 220, 80);
 
-    this.ctx.fillStyle = '#f8fafc';
+    this.ctx.fillStyle = '#4ade80';
     this.ctx.font = '600 15px system-ui, sans-serif';
-    this.ctx.fillText(`Packages: ${collected} / ${total}`, 28, 26);
+    this.ctx.fillText(`Delivered: ${this.deliveredCount} / ${total}`, 28, 26);
 
     this.ctx.fillStyle = '#fbbf24';
     this.ctx.font = '500 13px system-ui, sans-serif';
