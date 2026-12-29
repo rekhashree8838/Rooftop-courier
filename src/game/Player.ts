@@ -30,7 +30,12 @@ export class Player {
     this.y = startY;
   }
 
-  public update(dt: number, input: InputState, solids: Platform[]): void {
+  public update(
+    dt: number,
+    input: InputState,
+    solids: Platform[],
+    oneWayPlatforms: Platform[] = [],
+  ): void {
     // Horizontal movement & direction
     if (input.left && !input.right) {
       this.vx = -GAME_CONFIG.PLAYER_SPEED;
@@ -68,21 +73,46 @@ export class Player {
     // Gravity
     this.vy += GAME_CONFIG.GRAVITY * dt;
 
-    // Horizontal position
+    // Horizontal position & solid wall/obstacle collision
     this.x += this.vx * dt;
     this.x = Math.max(0, Math.min(this.x, GAME_CONFIG.WIDTH - this.width));
 
-    // Vertical position & platform collision
+    for (const s of solids) {
+      if (this.overlaps(s)) {
+        if (this.vx > 0) {
+          this.x = s.x - this.width;
+        } else if (this.vx < 0) {
+          this.x = s.x + s.width;
+        }
+        this.vx = 0;
+      }
+    }
+
+    // Vertical position & landing/ceiling collision
     const prevBottom = this.y + this.height;
     this.y += this.vy * dt;
     this.grounded = false;
 
-    if (this.vy >= 0) {
-      for (const s of solids) {
-        const withinX = this.x + this.width > s.x && this.x < s.x + s.width;
-        const crossedTop = prevBottom <= s.y + 4 && this.y + this.height >= s.y;
-        if (withinX && crossedTop) {
+    for (const s of solids) {
+      if (this.overlaps(s)) {
+        if (this.vy >= 0) {
           this.y = s.y - this.height;
+          this.vy = 0;
+          this.grounded = true;
+        } else {
+          this.y = s.y + s.height;
+          this.vy = 0;
+        }
+      }
+    }
+
+    // One-way platform landing
+    if (!this.grounded && this.vy >= 0) {
+      for (const p of oneWayPlatforms) {
+        const withinX = this.x + this.width > p.x && this.x < p.x + p.width;
+        const crossedTop = prevBottom <= p.y + 4 && this.y + this.height >= p.y;
+        if (withinX && crossedTop) {
+          this.y = p.y - this.height;
           this.vy = 0;
           this.grounded = true;
           break;
@@ -108,6 +138,15 @@ export class Player {
     }
 
     this.animTime += dt;
+  }
+
+  private overlaps(rect: Platform): boolean {
+    return (
+      this.x < rect.x + rect.width &&
+      this.x + this.width > rect.x &&
+      this.y < rect.y + rect.height &&
+      this.y + this.height > rect.y
+    );
   }
 
   public render(ctx: CanvasRenderingContext2D): void {

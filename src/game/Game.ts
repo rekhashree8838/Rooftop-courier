@@ -78,8 +78,8 @@ export class Game {
   }
 
   private update(dt: number): void {
-    const solids = [...this.level.buildings, ...this.level.platforms];
-    this.player.update(dt, this.input, solids);
+    const solids = [...this.level.buildings, ...this.level.getSolidObstacles()];
+    this.player.update(dt, this.input, solids, this.level.platforms);
   }
 
   private render(): void {

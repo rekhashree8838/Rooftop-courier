@@ -67,6 +67,17 @@ export class Level {
     alpha: 0.35 + (i % 5) * 0.12,
   }));
 
+  public getSolidObstacles(): Platform[] {
+    return this.buildings
+      .filter((b) => b.hasAcUnit)
+      .map((b) => ({
+        x: b.x + 24,
+        y: b.y - 18,
+        width: 30,
+        height: 18,
+      }));
+  }
+
   public render(ctx: CanvasRenderingContext2D): void {
     this.renderSky(ctx);
     this.renderBackgroundSkyline(ctx);
