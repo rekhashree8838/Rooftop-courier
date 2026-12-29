@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from '../utils/constants';
 import { SoundManager } from './Audio';
 import { Level } from './Level';
+import { ParticleSystem } from './Particles';
 import {
   createDeliveryZones,
   createPackages,
@@ -33,6 +34,8 @@ export class Game {
   private level = new Level();
   private player = new Player(80, 300);
   private sound = new SoundManager();
+  private particles = new ParticleSystem();
+  private transitionAlpha = 0;
   private packages: DeliveryPackage[] = createPackages();
   private deliveryZones: DeliveryZone[] = createDeliveryZones();
   private deliveryEffects: DeliveryEffect[] = [];
@@ -231,6 +234,8 @@ export class Game {
     if (this.state !== 'playing') return;
 
     this.elapsedTime += dt;
+    this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 2.5);
+    this.particles.update(dt);
     this.timeRemaining = Math.max(0, this.timeRemaining - dt);
     if (this.timeRemaining <= 0) {
       this.state = 'game_over';
@@ -249,11 +254,15 @@ export class Game {
     );
     if (wasGrounded && !this.player.grounded && this.player.vy < 0) {
       this.sound.playJump();
+      this.particles.emitDust(this.player.x + this.player.width / 2, this.player.y + this.player.height);
+    } else if (!wasGrounded && this.player.grounded) {
+      this.particles.emitDust(this.player.x + this.player.width / 2, this.player.y + this.player.height, 8);
     }
 
     // Spawn dropped package if stability hit 0
     if (this.player.consumeDroppedPackage()) {
       this.sound.playDrop();
+      this.particles.emitSparkles(this.player.x + this.player.width / 2, this.player.y + 10, '#ef4444', 8);
       const dropped = this.packages.find((p) => p.collected);
       if (dropped) {
         dropped.collected = false;
@@ -279,6 +288,7 @@ export class Game {
         pkg.collected = true;
         this.player.carriedCount += 1;
         this.sound.playCollect();
+        this.particles.emitSparkles(pkg.x + pkg.width / 2, pkg.y + pkg.height / 2, '#fbbf24', 10);
       }
     }
     // Package delivery detection
@@ -302,6 +312,7 @@ export class Game {
           this.player.carriedCount = 0;
           this.player.stability = 100;
           this.sound.playDelivery();
+          this.particles.emitSparkles(zone.x + zone.width / 2, zone.y + zone.height / 2, '#4ade80', 14);
           this.deliveryEffects.push({
             x: zone.x + zone.width / 2,
             y: zone.y - 10,
@@ -333,8 +344,14 @@ export class Game {
     renderDeliveryZones(this.ctx, this.deliveryZones, this.elapsedTime);
     renderPackages(this.ctx, this.packages, this.elapsedTime);
     this.player.render(this.ctx);
+    this.particles.render(this.ctx);
     this.renderDeliveryEffects();
     this.renderHud();
+
+    if (this.transitionAlpha > 0) {
+      this.ctx.fillStyle = `rgba(11, 13, 26, ${this.transitionAlpha})`;
+      this.ctx.fillRect(0, 0, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT);
+    }
   }
 
   private renderDeliveryEffects(): void {
