@@ -19,6 +19,7 @@ export class Player {
   public grounded = false;
   public facing: 1 | -1 = 1;
   public animState: PlayerAnimState = 'idle';
+  public carriedCount = 0;
 
   private animTime = 0;
   private coyoteTimer = 0;
@@ -170,6 +171,14 @@ export class Player {
     ctx.fillRect(-13, -8, 8, 16);
     ctx.fillStyle = '#f59e0b';
     ctx.fillRect(-13, -8, 8, 4);
+
+    // Carried package indicator on backpack
+    if (this.carriedCount > 0) {
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(-15, -16, 10, 8);
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(-11, -16, 2, 8);
+    }
 
     // Legs
     ctx.fillStyle = '#1e293b';
