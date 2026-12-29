@@ -6,4 +6,5 @@ export const GAME_CONFIG = {
   JUMP_FORCE: -560,
   BACKGROUND_COLOR: '#1a1a2e',
   IMAGE_SMOOTHING: false,
+  ROUND_DURATION: 60,
 } as const;

@@ -26,6 +26,9 @@ export class Game {
   private deliveryEffects: DeliveryEffect[] = [];
   private deliveredCount = 0;
   private score = 0;
+  private timeRemaining: number = GAME_CONFIG.ROUND_DURATION;
+  private paused = false;
+  private gameOver = false;
   private elapsedTime = 0;
   private input: InputState = { left: false, right: false, jump: false };
   private running = false;
@@ -64,9 +67,28 @@ export class Game {
   }
 
   private handleKey(code: string, pressed: boolean): void {
+    if (pressed) {
+      if ((code === 'KeyP' || code === 'Escape') && !this.gameOver) {
+        this.paused = !this.paused;
+      } else if (code === 'KeyR' && this.gameOver) {
+        this.reset();
+      }
+    }
     if (code === 'ArrowLeft' || code === 'KeyA') this.input.left = pressed;
     if (code === 'ArrowRight' || code === 'KeyD') this.input.right = pressed;
     if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') this.input.jump = pressed;
+  }
+
+  private reset(): void {
+    this.player = new Player(80, 300);
+    this.packages = createPackages();
+    this.deliveryZones = createDeliveryZones();
+    this.deliveryEffects = [];
+    this.deliveredCount = 0;
+    this.score = 0;
+    this.timeRemaining = GAME_CONFIG.ROUND_DURATION;
+    this.paused = false;
+    this.gameOver = false;
   }
 
   /** Start the main requestAnimationFrame loop. */
@@ -99,7 +121,15 @@ export class Game {
   }
 
   private update(dt: number): void {
+    if (this.paused || this.gameOver) return;
+
     this.elapsedTime += dt;
+    this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+    if (this.timeRemaining <= 0) {
+      this.gameOver = true;
+      return;
+    }
+
     this.level.update(dt);
     const solids = [...this.level.buildings, ...this.level.getSolidObstacles()];
     this.player.update(
@@ -232,5 +262,45 @@ export class Game {
     this.ctx.fillRect(barX, barY, barW, barH);
     this.ctx.fillStyle = stab > 60 ? '#22c55e' : stab > 30 ? '#f59e0b' : '#ef4444';
     this.ctx.fillRect(barX, barY, (barW * stab) / 100, barH);
+
+    // Countdown timer (top-right)
+    const secs = Math.ceil(this.timeRemaining);
+    const mins = Math.floor(secs / 60);
+    const remSecs = secs % 60;
+    const timeText = `${mins}:${remSecs.toString().padStart(2, '0')}`;
+
+    this.ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+    this.ctx.fillRect(GAME_CONFIG.WIDTH - 136, 16, 120, 44);
+    this.ctx.strokeStyle = '#334155';
+    this.ctx.strokeRect(GAME_CONFIG.WIDTH - 136, 16, 120, 44);
+
+    this.ctx.fillStyle = secs > 15 ? '#f8fafc' : secs > 5 ? '#f59e0b' : '#ef4444';
+    this.ctx.font = '700 20px system-ui, sans-serif';
+    this.ctx.fillText(timeText, GAME_CONFIG.WIDTH - 100, 27);
+
+    // Pause / Game Over overlays
+    if (this.paused) {
+      this.renderOverlay('PAUSED', 'Press P or Esc to Resume');
+    } else if (this.gameOver) {
+      this.renderOverlay(
+        "TIME'S UP!",
+        `Score: ${this.score}  |  Delivered: ${this.deliveredCount}/${total}  —  Press R to Restart`,
+      );
+    }
+  }
+
+  private renderOverlay(title: string, subtitle: string): void {
+    this.ctx.fillStyle = 'rgba(11, 13, 26, 0.75)';
+    this.ctx.fillRect(0, 0, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT);
+
+    this.ctx.textAlign = 'center';
+    this.ctx.fillStyle = '#f8fafc';
+    this.ctx.font = '700 36px system-ui, sans-serif';
+    this.ctx.fillText(title, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 - 36);
+
+    this.ctx.fillStyle = '#cbd5e1';
+    this.ctx.font = '500 16px system-ui, sans-serif';
+    this.ctx.fillText(subtitle, GAME_CONFIG.WIDTH / 2, GAME_CONFIG.HEIGHT / 2 + 14);
+    this.ctx.textAlign = 'left';
   }
 }
