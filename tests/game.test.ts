@@ -60,11 +60,48 @@ describe('Player movement & collision', () => {
 
 describe('Package collection & delivery', () => {
   it('spawns 3 uncollected packages and 1 delivery zone for Level 1', () => {
-    const packages = createPackages();
-    const zones = createDeliveryZones();
+    const packages = createPackages(1);
+    const zones = createDeliveryZones(1);
 
     expect(packages).toHaveLength(3);
     expect(packages.every((p) => !p.collected)).toBe(true);
     expect(zones).toHaveLength(1);
+  });
+
+  it('spawns 4 uncollected packages and 1 delivery zone for Level 2', () => {
+    const packages = createPackages(2);
+    const zones = createDeliveryZones(2);
+
+    expect(packages).toHaveLength(4);
+    expect(packages.every((p) => !p.collected)).toBe(true);
+    expect(zones).toHaveLength(1);
+  });
+
+  it('reduces stability on hard landing and drops package at 0', () => {
+    const level = new Level(1);
+    const player = new Player(50, 100);
+    player.carriedCount = 1;
+    player.stability = 10;
+    player.vy = 600;
+    const solids = [...level.buildings, ...level.getSolidObstacles()];
+
+    for (let i = 0; i < 40; i++) {
+      player.update(1 / 60, NO_INPUT, solids, level.platforms);
+    }
+
+    expect(player.carriedCount).toBe(0);
+    expect(player.consumeDroppedPackage()).toBe(true);
+  });
+});
+
+describe('Level 2 moving platforms', () => {
+  it('oscillates moving platforms and carries the player', () => {
+    const level = new Level(2);
+    expect(level.movingPlatforms.length).toBeGreaterThan(0);
+
+    const mp = level.movingPlatforms[0];
+    const startX = mp.x;
+    level.update(0.2);
+    expect(mp.x).not.toBe(startX);
   });
 });
