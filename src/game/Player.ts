@@ -21,6 +21,9 @@ export class Player {
   public animState: PlayerAnimState = 'idle';
 
   private animTime = 0;
+  private coyoteTimer = 0;
+  private jumpBufferTimer = 0;
+  private wasJumpPressed = false;
 
   constructor(startX = 80, startY = 300) {
     this.x = startX;
@@ -39,10 +42,27 @@ export class Player {
       this.vx = 0;
     }
 
+    // Coyote time & jump buffering for responsive jumping
+    if (this.grounded) {
+      this.coyoteTimer = 0.1;
+    } else {
+      this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+    }
+
+    const jumpJustPressed = input.jump && !this.wasJumpPressed;
+    this.wasJumpPressed = input.jump;
+    if (jumpJustPressed) {
+      this.jumpBufferTimer = 0.1;
+    } else {
+      this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+    }
+
     // Jump
-    if (input.jump && this.grounded) {
+    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
       this.vy = GAME_CONFIG.JUMP_FORCE;
       this.grounded = false;
+      this.coyoteTimer = 0;
+      this.jumpBufferTimer = 0;
     }
 
     // Gravity

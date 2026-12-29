@@ -28,8 +28,18 @@ export class Game {
     this.ctx.imageSmoothingEnabled = GAME_CONFIG.IMAGE_SMOOTHING;
     this.ctx.textBaseline = 'top';
 
-    window.addEventListener('keydown', (e) => this.handleKey(e.code, true));
+    window.addEventListener('keydown', (e) => {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+      this.handleKey(e.code, true);
+    });
     window.addEventListener('keyup', (e) => this.handleKey(e.code, false));
+    window.addEventListener('blur', () => {
+      this.input.left = false;
+      this.input.right = false;
+      this.input.jump = false;
+    });
   }
 
   private handleKey(code: string, pressed: boolean): void {
