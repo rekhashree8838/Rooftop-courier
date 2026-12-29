@@ -46,6 +46,7 @@ export class Game {
   private state: GameState = 'menu';
   private menuScreen: MenuScreen = 'main';
   private menuIndex = 0;
+  private menuButtonBounds: { x: number; y: number; width: number; height: number }[] = [];
   private relaxedTimer = false;
   private imageSmoothing = false;
   private elapsedTime = 0;
@@ -83,6 +84,46 @@ export class Game {
       this.input.right = false;
       this.input.jump = false;
     });
+
+    this.canvas.addEventListener('mousemove', (e) => this.handleMouseMove(e));
+    this.canvas.addEventListener('click', (e) => this.handleMouseClick(e));
+  }
+
+  private getCanvasCoords(e: MouseEvent): { x: number; y: number } {
+    const rect = this.canvas.getBoundingClientRect();
+    return {
+      x: ((e.clientX - rect.left) / rect.width) * GAME_CONFIG.WIDTH,
+      y: ((e.clientY - rect.top) / rect.height) * GAME_CONFIG.HEIGHT,
+    };
+  }
+
+  private handleMouseMove(e: MouseEvent): void {
+    if (this.state !== 'menu') {
+      this.canvas.style.cursor = 'default';
+      return;
+    }
+    const { x, y } = this.getCanvasCoords(e);
+    const hoveredIdx = this.menuButtonBounds.findIndex(
+      (b) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height,
+    );
+    if (hoveredIdx !== -1) {
+      this.menuIndex = hoveredIdx;
+      this.canvas.style.cursor = 'pointer';
+    } else {
+      this.canvas.style.cursor = 'default';
+    }
+  }
+
+  private handleMouseClick(e: MouseEvent): void {
+    if (this.state !== 'menu') return;
+    const { x, y } = this.getCanvasCoords(e);
+    const clickedIdx = this.menuButtonBounds.findIndex(
+      (b) => x >= b.x && x <= b.x + b.width && y >= b.y && y <= b.y + b.height,
+    );
+    if (clickedIdx !== -1) {
+      this.menuIndex = clickedIdx;
+      this.activateMenuOption();
+    }
   }
 
   private handleKey(code: string, pressed: boolean): void {
@@ -489,14 +530,21 @@ export class Game {
     this.ctx.fillText('Deliver fast. Keep your balance.', GAME_CONFIG.WIDTH / 2, 126);
 
     const drawOptions = (items: string[], startY: number) => {
+      this.menuButtonBounds = [];
       items.forEach((label, idx) => {
         const y = startY + idx * 46;
+        const bx = GAME_CONFIG.WIDTH / 2 - 150;
+        const by = y - 8;
+        const bw = 300;
+        const bh = 36;
+        this.menuButtonBounds.push({ x: bx, y: by, width: bw, height: bh });
+
         const selected = idx === this.menuIndex;
         if (selected) {
-          this.ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
-          this.ctx.fillRect(GAME_CONFIG.WIDTH / 2 - 150, y - 8, 300, 36);
+          this.ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+          this.ctx.fillRect(bx, by, bw, bh);
           this.ctx.strokeStyle = '#38bdf8';
-          this.ctx.strokeRect(GAME_CONFIG.WIDTH / 2 - 150, y - 8, 300, 36);
+          this.ctx.strokeRect(bx, by, bw, bh);
         }
         this.ctx.fillStyle = selected ? '#f8fafc' : '#94a3b8';
         this.ctx.font = selected ? '700 18px system-ui, sans-serif' : '500 17px system-ui, sans-serif';
