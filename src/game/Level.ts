@@ -33,10 +33,10 @@ interface Star {
 
 export class Level {
   public readonly buildings: Building[] = [
-    { x: 0, y: 380, width: 220, height: 160, color: '#242942', trimColor: '#3a4166' },
-    { x: 280, y: 340, width: 170, height: 200, color: '#20243b', trimColor: '#353c5e', hasAntenna: true },
-    { x: 510, y: 400, width: 190, height: 140, color: '#272c47', trimColor: '#3f4770' },
-    { x: 760, y: 310, width: 200, height: 230, color: '#1e2238', trimColor: '#343b5c', hasAntenna: true },
+    { x: 0, y: 380, width: 205, height: 160, color: '#242942', trimColor: '#3a4166' },
+    { x: 295, y: 340, width: 160, height: 200, color: '#20243b', trimColor: '#353c5e', hasAntenna: true },
+    { x: 540, y: 400, width: 175, height: 140, color: '#272c47', trimColor: '#3f4770' },
+    { x: 795, y: 310, width: 165, height: 230, color: '#1e2238', trimColor: '#343b5c', hasAntenna: true },
   ];
 
   public readonly obstacles: Obstacle[] = [
@@ -58,9 +58,9 @@ export class Level {
   ];
 
   public readonly platforms: Platform[] = [
-    { x: 225, y: 310, width: 50, height: 10 },
-    { x: 455, y: 285, width: 65, height: 10 },
-    { x: 695, y: 265, width: 60, height: 10 },
+    { x: 230, y: 305, width: 46, height: 10 },
+    { x: 472, y: 280, width: 52, height: 10 },
+    { x: 725, y: 260, width: 54, height: 10 },
   ];
 
   private readonly bgBuildings: BgBuilding[] = [

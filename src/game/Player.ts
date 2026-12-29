@@ -80,8 +80,15 @@ export class Player {
       this.jumpBufferTimer = 0;
     }
 
-    // Gravity
-    this.vy += GAME_CONFIG.GRAVITY * dt;
+    // Variable jump height (cut upward velocity if jump released early)
+    if (!input.jump && this.vy < -180) {
+      this.vy *= 0.55;
+    }
+
+    // Asymmetric gravity: lighter near apex for hang-time, snappier on descent
+    const gravityMultiplier =
+      Math.abs(this.vy) < 90 ? 0.75 : this.vy > 0 ? 1.15 : 1.0;
+    this.vy += GAME_CONFIG.GRAVITY * gravityMultiplier * dt;
 
     // Horizontal position & solid wall/obstacle collision
     this.x += this.vx * dt;
@@ -118,11 +125,11 @@ export class Player {
       }
     }
 
-    // One-way platform landing
+    // One-way platform landing (fair 6px edge tolerance)
     if (!this.grounded && this.vy >= 0) {
       for (const p of oneWayPlatforms) {
-        const withinX = this.x + this.width > p.x && this.x < p.x + p.width;
-        const crossedTop = prevBottom <= p.y + 4 && this.y + this.height >= p.y;
+        const withinX = this.x + this.width > p.x + 2 && this.x < p.x + p.width - 2;
+        const crossedTop = prevBottom <= p.y + 6 && this.y + this.height >= p.y;
         if (withinX && crossedTop) {
           this.y = p.y - this.height;
           this.vy = 0;
