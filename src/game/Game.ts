@@ -26,6 +26,7 @@ export class Game {
   private deliveryEffects: DeliveryEffect[] = [];
   private deliveredCount = 0;
   private score = 0;
+  private currentLevel = 1;
   private timeRemaining: number = GAME_CONFIG.ROUND_DURATION;
   private paused = false;
   private gameOver = false;
@@ -229,47 +230,61 @@ export class Game {
 
   private renderHud(): void {
     const total = this.packages.length;
+    const progress = total > 0 ? this.deliveredCount / total : 0;
 
-    this.ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-    this.ctx.fillRect(16, 16, 220, 102);
+    // Top-left: Level, Score, Package & Stability panel
+    this.ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+    this.ctx.fillRect(16, 16, 240, 126);
     this.ctx.strokeStyle = '#334155';
     this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(16, 16, 220, 102);
+    this.ctx.strokeRect(16, 16, 240, 126);
+
+    // Level & Score row
+    this.ctx.fillStyle = '#94a3b8';
+    this.ctx.font = '600 12px system-ui, sans-serif';
+    this.ctx.fillText(`LEVEL ${this.currentLevel}`, 28, 24);
 
     this.ctx.fillStyle = '#38bdf8';
     this.ctx.font = '700 16px system-ui, sans-serif';
-    this.ctx.fillText(`Score: ${this.score}`, 28, 24);
+    this.ctx.fillText(`Score: ${this.score}`, 110, 22);
 
+    // Delivery progress & bar
     this.ctx.fillStyle = '#4ade80';
-    this.ctx.font = '600 14px system-ui, sans-serif';
-    this.ctx.fillText(`Delivered: ${this.deliveredCount} / ${total}`, 28, 46);
+    this.ctx.font = '600 13px system-ui, sans-serif';
+    this.ctx.fillText(`Delivered: ${this.deliveredCount} / ${total}`, 28, 48);
 
+    this.ctx.fillStyle = '#1e293b';
+    this.ctx.fillRect(28, 68, 216, 8);
+    this.ctx.fillStyle = '#22c55e';
+    this.ctx.fillRect(28, 68, 216 * progress, 8);
+
+    // Carrying count
     this.ctx.fillStyle = '#fbbf24';
     this.ctx.font = '500 13px system-ui, sans-serif';
-    this.ctx.fillText(`Carrying: ${this.player.carriedCount}`, 28, 68);
+    this.ctx.fillText(`Carrying: ${this.player.carriedCount}`, 28, 86);
 
     // Stability bar
     const stab = Math.round(this.player.stability);
     this.ctx.fillStyle = '#94a3b8';
     this.ctx.font = '500 12px system-ui, sans-serif';
-    this.ctx.fillText('Stability', 28, 90);
+    this.ctx.fillText('Stability', 28, 112);
 
     const barX = 90;
-    const barY = 91;
-    const barW = 128;
+    const barY = 113;
+    const barW = 154;
     const barH = 10;
     this.ctx.fillStyle = '#1e293b';
     this.ctx.fillRect(barX, barY, barW, barH);
     this.ctx.fillStyle = stab > 60 ? '#22c55e' : stab > 30 ? '#f59e0b' : '#ef4444';
     this.ctx.fillRect(barX, barY, (barW * stab) / 100, barH);
 
-    // Countdown timer (top-right)
+    // Top-right: Countdown timer
     const secs = Math.ceil(this.timeRemaining);
     const mins = Math.floor(secs / 60);
     const remSecs = secs % 60;
     const timeText = `${mins}:${remSecs.toString().padStart(2, '0')}`;
 
-    this.ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+    this.ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
     this.ctx.fillRect(GAME_CONFIG.WIDTH - 136, 16, 120, 44);
     this.ctx.strokeStyle = '#334155';
     this.ctx.strokeRect(GAME_CONFIG.WIDTH - 136, 16, 120, 44);
@@ -277,6 +292,15 @@ export class Game {
     this.ctx.fillStyle = secs > 15 ? '#f8fafc' : secs > 5 ? '#f59e0b' : '#ef4444';
     this.ctx.font = '700 20px system-ui, sans-serif';
     this.ctx.fillText(timeText, GAME_CONFIG.WIDTH - 100, 27);
+
+    // Bottom-left: Subtle controls hint
+    this.ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+    this.ctx.font = '500 11px system-ui, sans-serif';
+    this.ctx.fillText(
+      'Move: A/D or ←/→   •   Jump: Space/W/↑   •   Pause: P/Esc',
+      16,
+      GAME_CONFIG.HEIGHT - 22,
+    );
 
     // Pause / Game Over overlays
     if (this.paused) {
