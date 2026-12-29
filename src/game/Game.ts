@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from '../utils/constants';
+import { SoundManager } from './Audio';
 import { Level } from './Level';
 import {
   createDeliveryZones,
@@ -31,6 +32,7 @@ export class Game {
   private ctx: CanvasRenderingContext2D;
   private level = new Level();
   private player = new Player(80, 300);
+  private sound = new SoundManager();
   private packages: DeliveryPackage[] = createPackages();
   private deliveryZones: DeliveryZone[] = createDeliveryZones();
   private deliveryEffects: DeliveryEffect[] = [];
@@ -82,6 +84,13 @@ export class Game {
 
   private handleKey(code: string, pressed: boolean): void {
     if (pressed) {
+      if (code === 'KeyM') {
+        this.sound.toggleMute();
+        if (!this.sound.muted && this.state === 'playing') {
+          this.sound.startMusic();
+        }
+        return;
+      }
       if (this.state === 'menu') {
         this.handleMenuKey(code);
         return;
@@ -115,7 +124,7 @@ export class Game {
       main: 4,
       levels: 3,
       instructions: 1,
-      settings: 3,
+      settings: 5,
     };
     const count = optionCounts[this.menuScreen];
 
@@ -156,9 +165,14 @@ export class Game {
       this.menuIndex = 2;
     } else if (this.menuScreen === 'settings') {
       if (this.menuIndex === 0) {
+        this.sound.toggleMute();
+      } else if (this.menuIndex === 1) {
+        const nextVol = this.sound.volume >= 1 ? 0.25 : Math.round((this.sound.volume + 0.25) * 100) / 100;
+        this.sound.setVolume(nextVol);
+      } else if (this.menuIndex === 2) {
         this.imageSmoothing = !this.imageSmoothing;
         this.ctx.imageSmoothingEnabled = this.imageSmoothing;
-      } else if (this.menuIndex === 1) {
+      } else if (this.menuIndex === 3) {
         this.relaxedTimer = !this.relaxedTimer;
       } else {
         this.menuScreen = 'main';
@@ -181,6 +195,7 @@ export class Game {
     const baseTime = levelNumber === 1 ? GAME_CONFIG.ROUND_DURATION : 45;
     this.timeRemaining = baseTime + (this.relaxedTimer ? 20 : 0);
     this.state = 'playing';
+    this.sound.startMusic();
   }
 
   /** Start the main requestAnimationFrame loop. */
@@ -224,6 +239,7 @@ export class Game {
 
     this.level.update(dt);
     const solids = [...this.level.buildings, ...this.level.getSolidObstacles()];
+    const wasGrounded = this.player.grounded;
     this.player.update(
       dt,
       this.input,
@@ -231,9 +247,13 @@ export class Game {
       this.level.platforms,
       this.level.movingPlatforms,
     );
+    if (wasGrounded && !this.player.grounded && this.player.vy < 0) {
+      this.sound.playJump();
+    }
 
     // Spawn dropped package if stability hit 0
     if (this.player.consumeDroppedPackage()) {
+      this.sound.playDrop();
       const dropped = this.packages.find((p) => p.collected);
       if (dropped) {
         dropped.collected = false;
@@ -258,6 +278,7 @@ export class Game {
       if (overlaps) {
         pkg.collected = true;
         this.player.carriedCount += 1;
+        this.sound.playCollect();
       }
     }
     // Package delivery detection
@@ -280,6 +301,7 @@ export class Game {
           zone.deliveredCount += count;
           this.player.carriedCount = 0;
           this.player.stability = 100;
+          this.sound.playDelivery();
           this.deliveryEffects.push({
             x: zone.x + zone.width / 2,
             y: zone.y - 10,
@@ -482,11 +504,13 @@ export class Game {
     } else if (this.menuScreen === 'settings') {
       drawOptions(
         [
+          `Sound: ${this.sound.muted ? 'Muted' : 'On'}`,
+          `Volume: ${Math.round(this.sound.volume * 100)}%`,
           `Image Smoothing: ${this.imageSmoothing ? 'On' : 'Off'}`,
           `Timer Mode: ${this.relaxedTimer ? 'Relaxed (+20s)' : 'Standard'}`,
           'Back',
         ],
-        200,
+        175,
       );
     }
 
