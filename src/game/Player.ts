@@ -20,11 +20,14 @@ export class Player {
   public facing: 1 | -1 = 1;
   public animState: PlayerAnimState = 'idle';
   public carriedCount = 0;
+  public stability = 100;
 
   private animTime = 0;
   private coyoteTimer = 0;
   private jumpBufferTimer = 0;
   private wasJumpPressed = false;
+  private prevFacing: 1 | -1 = 1;
+  private droppedPackageThisFrame = false;
 
   constructor(startX = 80, startY = 300) {
     this.x = startX;
@@ -47,6 +50,12 @@ export class Player {
     } else {
       this.vx = 0;
     }
+
+    // Jostle stability on sharp direction reversal while carrying
+    if (this.carriedCount > 0 && this.facing !== this.prevFacing && this.vx !== 0) {
+      this.reduceStability(6 + this.carriedCount * 2);
+    }
+    this.prevFacing = this.facing;
 
     // Coyote time & jump buffering for responsive jumping
     if (this.grounded) {
@@ -91,6 +100,8 @@ export class Player {
 
     // Vertical position & landing/ceiling collision
     const prevBottom = this.y + this.height;
+    const preLandingVy = this.vy;
+    const wasGrounded = this.grounded;
     this.y += this.vy * dt;
     this.grounded = false;
 
@@ -121,6 +132,17 @@ export class Player {
       }
     }
 
+    // Hard landing stability penalty
+    if (!wasGrounded && this.grounded && this.carriedCount > 0 && preLandingVy > 420) {
+      const impactPenalty = ((preLandingVy - 420) / 14) * (1 + (this.carriedCount - 1) * 0.25);
+      this.reduceStability(impactPenalty);
+    }
+
+    // Recover stability slowly when standing still on ground
+    if (this.grounded && this.vx === 0 && this.carriedCount > 0) {
+      this.stability = Math.min(100, this.stability + 15 * dt);
+    }
+
     // Respawn if fallen off screen
     if (this.y > GAME_CONFIG.HEIGHT + 80) {
       this.x = 80;
@@ -139,6 +161,22 @@ export class Player {
     }
 
     this.animTime += dt;
+  }
+
+  public consumeDroppedPackage(): boolean {
+    if (!this.droppedPackageThisFrame) return false;
+    this.droppedPackageThisFrame = false;
+    return true;
+  }
+
+  private reduceStability(amount: number): void {
+    if (this.carriedCount <= 0) return;
+    this.stability = Math.max(0, this.stability - amount);
+    if (this.stability <= 0) {
+      this.carriedCount -= 1;
+      this.droppedPackageThisFrame = true;
+      this.stability = this.carriedCount > 0 ? 60 : 100;
+    }
   }
 
   private overlaps(rect: Platform): boolean {
@@ -211,5 +249,18 @@ export class Player {
     ctx.fillRect(2, -20, 7, 2);
 
     ctx.restore();
+
+    // Mini stability bar above player when carrying
+    if (this.carriedCount > 0 && this.stability < 100) {
+      const barW = 32;
+      const barH = 4;
+      const bx = this.x + this.width / 2 - barW / 2;
+      const by = this.y - 12;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+      ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+      ctx.fillStyle =
+        this.stability > 60 ? '#22c55e' : this.stability > 30 ? '#f59e0b' : '#ef4444';
+      ctx.fillRect(bx, by, (barW * this.stability) / 100, barH);
+    }
   }
 }

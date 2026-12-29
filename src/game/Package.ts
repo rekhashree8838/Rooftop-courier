@@ -5,6 +5,7 @@ export interface DeliveryPackage {
   width: number;
   height: number;
   collected: boolean;
+  pickupCooldown?: number;
 }
 
 export function createPackages(): DeliveryPackage[] {

@@ -85,8 +85,23 @@ export class Game {
     const solids = [...this.level.buildings, ...this.level.getSolidObstacles()];
     this.player.update(dt, this.input, solids, this.level.platforms);
 
+    // Spawn dropped package if stability hit 0
+    if (this.player.consumeDroppedPackage()) {
+      const dropped = this.packages.find((p) => p.collected);
+      if (dropped) {
+        dropped.collected = false;
+        dropped.x = this.player.x;
+        dropped.y = this.player.y + this.player.height - dropped.height;
+        dropped.pickupCooldown = 1.0;
+      }
+    }
+
     // Package pickup collision
     for (const pkg of this.packages) {
+      if (pkg.pickupCooldown && pkg.pickupCooldown > 0) {
+        pkg.pickupCooldown = Math.max(0, pkg.pickupCooldown - dt);
+        continue;
+      }
       if (pkg.collected) continue;
       const overlaps =
         this.player.x < pkg.x + pkg.width &&
@@ -112,10 +127,10 @@ export class Game {
     const total = this.packages.length;
 
     this.ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
-    this.ctx.fillRect(16, 16, 220, 56);
+    this.ctx.fillRect(16, 16, 220, 80);
     this.ctx.strokeStyle = '#334155';
     this.ctx.lineWidth = 1;
-    this.ctx.strokeRect(16, 16, 220, 56);
+    this.ctx.strokeRect(16, 16, 220, 80);
 
     this.ctx.fillStyle = '#f8fafc';
     this.ctx.font = '600 15px system-ui, sans-serif';
@@ -124,5 +139,20 @@ export class Game {
     this.ctx.fillStyle = '#fbbf24';
     this.ctx.font = '500 13px system-ui, sans-serif';
     this.ctx.fillText(`Carrying: ${this.player.carriedCount}`, 28, 48);
+
+    // Stability bar
+    const stab = Math.round(this.player.stability);
+    this.ctx.fillStyle = '#94a3b8';
+    this.ctx.font = '500 12px system-ui, sans-serif';
+    this.ctx.fillText('Stability', 28, 70);
+
+    const barX = 90;
+    const barY = 71;
+    const barW = 128;
+    const barH = 10;
+    this.ctx.fillStyle = '#1e293b';
+    this.ctx.fillRect(barX, barY, barW, barH);
+    this.ctx.fillStyle = stab > 60 ? '#22c55e' : stab > 30 ? '#f59e0b' : '#ef4444';
+    this.ctx.fillRect(barX, barY, (barW * stab) / 100, barH);
   }
 }
