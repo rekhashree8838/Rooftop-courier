@@ -44,28 +44,80 @@ interface Star {
 }
 
 export class Level {
-  public readonly buildings: Building[] = [
-    { x: 0, y: 390, width: 250, height: 150, color: '#242942', trimColor: '#3a4166' },
-    { x: 300, y: 365, width: 210, height: 175, color: '#20243b', trimColor: '#353c5e', hasAntenna: true },
-    { x: 565, y: 380, width: 170, height: 160, color: '#272c47', trimColor: '#3f4770' },
-    { x: 785, y: 340, width: 175, height: 200, color: '#1e2238', trimColor: '#343b5c', hasAntenna: true },
-  ];
+  public readonly buildings: Building[];
+  public readonly obstacles: Obstacle[];
+  public readonly platforms: Platform[];
+  public readonly movingPlatforms: MovingPlatform[];
 
-  public readonly obstacles: Obstacle[] = [
-    // Building 1: single low pipe to introduce jumping
-    { kind: 'pipe', x: 155, y: 376, width: 24, height: 14 },
-
-    // Building 2: single vent
-    { kind: 'vent', x: 395, y: 343, width: 32, height: 22 },
-  ];
-
-  public readonly platforms: Platform[] = [
-    { x: 255, y: 345, width: 42, height: 10 },
-    { x: 518, y: 335, width: 44, height: 10 },
-    { x: 740, y: 320, width: 42, height: 10 },
-  ];
-
-  public readonly movingPlatforms: MovingPlatform[] = [];
+  constructor(public readonly levelNumber: number = 1) {
+    if (levelNumber === 1) {
+      this.buildings = [
+        { x: 0, y: 390, width: 250, height: 150, color: '#242942', trimColor: '#3a4166' },
+        { x: 300, y: 365, width: 210, height: 175, color: '#20243b', trimColor: '#353c5e', hasAntenna: true },
+        { x: 565, y: 380, width: 170, height: 160, color: '#272c47', trimColor: '#3f4770' },
+        { x: 785, y: 340, width: 175, height: 200, color: '#1e2238', trimColor: '#343b5c', hasAntenna: true },
+      ];
+      this.obstacles = [
+        { kind: 'pipe', x: 155, y: 376, width: 24, height: 14 },
+        { kind: 'vent', x: 395, y: 343, width: 32, height: 22 },
+      ];
+      this.platforms = [
+        { x: 255, y: 345, width: 42, height: 10 },
+        { x: 518, y: 335, width: 44, height: 10 },
+        { x: 740, y: 320, width: 42, height: 10 },
+      ];
+      this.movingPlatforms = [];
+    } else {
+      // Level 2: Challenging rooftop environment with wide gaps & moving platforms
+      this.buildings = [
+        { x: 0, y: 380, width: 195, height: 160, color: '#242942', trimColor: '#3a4166' },
+        { x: 295, y: 340, width: 155, height: 200, color: '#20243b', trimColor: '#353c5e', hasAntenna: true },
+        { x: 550, y: 400, width: 165, height: 140, color: '#272c47', trimColor: '#3f4770' },
+        { x: 805, y: 310, width: 155, height: 230, color: '#1e2238', trimColor: '#343b5c', hasAntenna: true },
+      ];
+      this.obstacles = [
+        { kind: 'vent', x: 105, y: 358, width: 32, height: 22 },
+        { kind: 'pipe', x: 155, y: 366, width: 24, height: 14 },
+        { kind: 'tank', x: 315, y: 294, width: 36, height: 46 },
+        { kind: 'vent', x: 395, y: 318, width: 30, height: 22 },
+        { kind: 'pipe', x: 575, y: 386, width: 24, height: 14 },
+        { kind: 'vent', x: 635, y: 374, width: 32, height: 26 },
+      ];
+      this.platforms = [{ x: 225, y: 310, width: 46, height: 10 }];
+      this.movingPlatforms = [
+        {
+          x: 465,
+          y: 285,
+          width: 56,
+          height: 12,
+          startX: 460,
+          startY: 285,
+          endX: 525,
+          endY: 285,
+          speed: 0.85,
+          progress: 0,
+          direction: 1,
+          dx: 0,
+          dy: 0,
+        },
+        {
+          x: 730,
+          y: 310,
+          width: 54,
+          height: 12,
+          startX: 730,
+          startY: 335,
+          endX: 730,
+          endY: 245,
+          speed: 0.75,
+          progress: 0.5,
+          direction: 1,
+          dx: 0,
+          dy: 0,
+        },
+      ];
+    }
+  }
 
   private readonly bgBuildings: BgBuilding[] = [
     { x: 20, width: 70, height: 220, layer: 'far' },

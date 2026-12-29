@@ -195,6 +195,17 @@ export class Game {
             text: `+${pointsEarned} pts!`,
             timer: 1.2,
           });
+
+          // Advance to Level 2 when all packages in Level 1 are delivered
+          if (this.deliveredCount >= this.packages.length && this.currentLevel === 1) {
+            this.currentLevel = 2;
+            this.level = new Level(2);
+            this.player = new Player(80, 300);
+            this.packages = createPackages();
+            this.deliveryZones = createDeliveryZones();
+            this.deliveredCount = 0;
+            this.timeRemaining = 45;
+          }
         }
       }
     }
