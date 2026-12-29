@@ -17,17 +17,26 @@ export interface DeliveryZone {
   deliveredCount: number;
 }
 
-export function createDeliveryZones(): DeliveryZone[] {
-  return [
-    { id: 1, x: 890, y: 296, width: 44, height: 44, deliveredCount: 0 },
-  ];
+export function createDeliveryZones(levelNumber = 1): DeliveryZone[] {
+  if (levelNumber === 1) {
+    return [{ id: 1, x: 890, y: 296, width: 44, height: 44, deliveredCount: 0 }];
+  }
+  return [{ id: 1, x: 895, y: 266, width: 44, height: 44, deliveredCount: 0 }];
 }
 
-export function createPackages(): DeliveryPackage[] {
+export function createPackages(levelNumber = 1): DeliveryPackage[] {
+  if (levelNumber === 1) {
+    return [
+      { id: 1, x: 110, y: 358, width: 22, height: 22, collected: false },
+      { id: 2, x: 340, y: 333, width: 22, height: 22, collected: false },
+      { id: 3, x: 635, y: 348, width: 22, height: 22, collected: false },
+    ];
+  }
   return [
-    { id: 1, x: 110, y: 358, width: 22, height: 22, collected: false },
-    { id: 2, x: 340, y: 333, width: 22, height: 22, collected: false },
-    { id: 3, x: 635, y: 348, width: 22, height: 22, collected: false },
+    { id: 1, x: 237, y: 278, width: 22, height: 22, collected: false },
+    { id: 2, x: 322, y: 262, width: 22, height: 22, collected: false },
+    { id: 3, x: 605, y: 368, width: 22, height: 22, collected: false },
+    { id: 4, x: 746, y: 215, width: 22, height: 22, collected: false },
   ];
 }
 

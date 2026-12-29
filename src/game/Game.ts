@@ -201,8 +201,8 @@ export class Game {
             this.currentLevel = 2;
             this.level = new Level(2);
             this.player = new Player(80, 300);
-            this.packages = createPackages();
-            this.deliveryZones = createDeliveryZones();
+            this.packages = createPackages(2);
+            this.deliveryZones = createDeliveryZones(2);
             this.deliveredCount = 0;
             this.timeRemaining = 45;
           }
