@@ -11,7 +11,10 @@ export interface Building extends Platform {
   color: string;
   trimColor: string;
   hasAntenna?: boolean;
-  hasAcUnit?: boolean;
+}
+
+export interface Obstacle extends Platform {
+  kind: 'vent' | 'tank' | 'pipe';
 }
 
 interface BgBuilding {
@@ -30,10 +33,28 @@ interface Star {
 
 export class Level {
   public readonly buildings: Building[] = [
-    { x: 0, y: 380, width: 220, height: 160, color: '#242942', trimColor: '#3a4166', hasAcUnit: true },
+    { x: 0, y: 380, width: 220, height: 160, color: '#242942', trimColor: '#3a4166' },
     { x: 280, y: 340, width: 170, height: 200, color: '#20243b', trimColor: '#353c5e', hasAntenna: true },
-    { x: 510, y: 400, width: 190, height: 140, color: '#272c47', trimColor: '#3f4770', hasAcUnit: true },
+    { x: 510, y: 400, width: 190, height: 140, color: '#272c47', trimColor: '#3f4770' },
     { x: 760, y: 310, width: 200, height: 230, color: '#1e2238', trimColor: '#343b5c', hasAntenna: true },
+  ];
+
+  public readonly obstacles: Obstacle[] = [
+    // Building 1: vent + low pipe before gap
+    { kind: 'vent', x: 115, y: 358, width: 32, height: 22 },
+    { kind: 'pipe', x: 175, y: 366, width: 26, height: 14 },
+
+    // Building 2: tall water tank + vent
+    { kind: 'tank', x: 310, y: 294, width: 36, height: 46 },
+    { kind: 'vent', x: 390, y: 318, width: 30, height: 22 },
+
+    // Building 3: pipe -> vent -> pipe rhythm
+    { kind: 'pipe', x: 535, y: 386, width: 24, height: 14 },
+    { kind: 'vent', x: 590, y: 374, width: 34, height: 26 },
+    { kind: 'pipe', x: 655, y: 386, width: 24, height: 14 },
+
+    // Building 4: water tank near landing
+    { kind: 'tank', x: 790, y: 264, width: 36, height: 46 },
   ];
 
   public readonly platforms: Platform[] = [
@@ -68,20 +89,14 @@ export class Level {
   }));
 
   public getSolidObstacles(): Platform[] {
-    return this.buildings
-      .filter((b) => b.hasAcUnit)
-      .map((b) => ({
-        x: b.x + 24,
-        y: b.y - 18,
-        width: 30,
-        height: 18,
-      }));
+    return this.obstacles;
   }
 
   public render(ctx: CanvasRenderingContext2D): void {
     this.renderSky(ctx);
     this.renderBackgroundSkyline(ctx);
     this.renderBuildings(ctx);
+    this.renderObstacles(ctx);
     this.renderPlatforms(ctx);
   }
 
@@ -145,14 +160,6 @@ export class Level {
         }
       }
 
-      // Rooftop props
-      if (b.hasAcUnit) {
-        ctx.fillStyle = '#475569';
-        ctx.fillRect(b.x + 24, b.y - 18, 30, 18);
-        ctx.fillStyle = '#334155';
-        ctx.fillRect(b.x + 28, b.y - 14, 10, 10);
-      }
-
       if (b.hasAntenna) {
         const ax = b.x + b.width - 30;
         ctx.fillStyle = '#64748b';
@@ -161,6 +168,36 @@ export class Level {
         ctx.beginPath();
         ctx.arc(ax + 1.5, b.y - 44, 3, 0, Math.PI * 2);
         ctx.fill();
+      }
+    }
+  }
+
+  private renderObstacles(ctx: CanvasRenderingContext2D): void {
+    for (const obs of this.obstacles) {
+      if (obs.kind === 'vent') {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(obs.x, obs.y, obs.width, 4);
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(obs.x + 5, obs.y + 7, obs.width - 10, obs.height - 11);
+      } else if (obs.kind === 'tank') {
+        // Support legs
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(obs.x + 4, obs.y + obs.height - 12, 5, 12);
+        ctx.fillRect(obs.x + obs.width - 9, obs.y + obs.height - 12, 5, 12);
+        // Tank body
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(obs.x, obs.y + 6, obs.width, obs.height - 16);
+        // Tank cap
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(obs.x + 4, obs.y, obs.width - 8, 6);
+      } else {
+        // Pipe
+        ctx.fillStyle = '#0f766e';
+        ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+        ctx.fillStyle = '#14b8a6';
+        ctx.fillRect(obs.x, obs.y + 2, obs.width, 4);
       }
     }
   }
