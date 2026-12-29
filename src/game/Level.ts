@@ -1,6 +1,165 @@
+import { GAME_CONFIG } from '../utils/constants';
+
 export interface Platform {
   x: number;
   y: number;
   width: number;
   height: number;
+}
+
+export interface Building extends Platform {
+  color: string;
+  trimColor: string;
+  hasAntenna?: boolean;
+  hasAcUnit?: boolean;
+}
+
+interface BgBuilding {
+  x: number;
+  width: number;
+  height: number;
+  layer: 'far' | 'mid';
+}
+
+interface Star {
+  x: number;
+  y: number;
+  radius: number;
+  alpha: number;
+}
+
+export class Level {
+  public readonly buildings: Building[] = [
+    { x: 0, y: 380, width: 220, height: 160, color: '#242942', trimColor: '#3a4166', hasAcUnit: true },
+    { x: 280, y: 340, width: 170, height: 200, color: '#20243b', trimColor: '#353c5e', hasAntenna: true },
+    { x: 510, y: 400, width: 190, height: 140, color: '#272c47', trimColor: '#3f4770', hasAcUnit: true },
+    { x: 760, y: 310, width: 200, height: 230, color: '#1e2238', trimColor: '#343b5c', hasAntenna: true },
+  ];
+
+  public readonly platforms: Platform[] = [
+    { x: 225, y: 310, width: 50, height: 10 },
+    { x: 455, y: 285, width: 65, height: 10 },
+    { x: 695, y: 265, width: 60, height: 10 },
+  ];
+
+  private readonly bgBuildings: BgBuilding[] = [
+    { x: 20, width: 70, height: 220, layer: 'far' },
+    { x: 110, width: 90, height: 280, layer: 'far' },
+    { x: 230, width: 65, height: 190, layer: 'far' },
+    { x: 340, width: 100, height: 310, layer: 'far' },
+    { x: 480, width: 80, height: 240, layer: 'far' },
+    { x: 600, width: 110, height: 295, layer: 'far' },
+    { x: 740, width: 75, height: 210, layer: 'far' },
+    { x: 840, width: 95, height: 265, layer: 'far' },
+
+    { x: 60, width: 85, height: 180, layer: 'mid' },
+    { x: 190, width: 105, height: 230, layer: 'mid' },
+    { x: 390, width: 95, height: 200, layer: 'mid' },
+    { x: 540, width: 85, height: 245, layer: 'mid' },
+    { x: 670, width: 100, height: 195, layer: 'mid' },
+    { x: 810, width: 90, height: 225, layer: 'mid' },
+  ];
+
+  private readonly stars: Star[] = Array.from({ length: 36 }, (_, i) => ({
+    x: (i * 97 + 23) % GAME_CONFIG.WIDTH,
+    y: (i * 53 + 17) % (GAME_CONFIG.HEIGHT * 0.55),
+    radius: (i % 3 === 0 ? 1.5 : 1),
+    alpha: 0.35 + (i % 5) * 0.12,
+  }));
+
+  public render(ctx: CanvasRenderingContext2D): void {
+    this.renderSky(ctx);
+    this.renderBackgroundSkyline(ctx);
+    this.renderBuildings(ctx);
+    this.renderPlatforms(ctx);
+  }
+
+  private renderSky(ctx: CanvasRenderingContext2D): void {
+    const gradient = ctx.createLinearGradient(0, 0, 0, GAME_CONFIG.HEIGHT);
+    gradient.addColorStop(0, '#0b0d1a');
+    gradient.addColorStop(0.55, '#191d36');
+    gradient.addColorStop(1, '#2b2f54');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT);
+
+    // Stars
+    for (const star of this.stars) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${star.alpha})`;
+      ctx.beginPath();
+      ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Moon
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.12)';
+    ctx.beginPath();
+    ctx.arc(820, 90, 44, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(820, 90, 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  private renderBackgroundSkyline(ctx: CanvasRenderingContext2D): void {
+    for (const layer of ['far', 'mid'] as const) {
+      ctx.fillStyle = layer === 'far' ? '#13162b' : '#181c36';
+      for (const b of this.bgBuildings) {
+        if (b.layer !== layer) continue;
+        const y = GAME_CONFIG.HEIGHT - b.height;
+        ctx.fillRect(b.x, y, b.width, b.height);
+      }
+    }
+  }
+
+  private renderBuildings(ctx: CanvasRenderingContext2D): void {
+    for (const b of this.buildings) {
+      // Main building body
+      ctx.fillStyle = b.color;
+      ctx.fillRect(b.x, b.y, b.width, b.height);
+
+      // Rooftop ledge/trim
+      ctx.fillStyle = b.trimColor;
+      ctx.fillRect(b.x - 3, b.y, b.width + 6, 8);
+
+      // Windows grid
+      const cols = Math.floor((b.width - 24) / 26);
+      const rows = Math.floor((b.height - 28) / 28);
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const lit = (r + c + b.x) % 3 !== 0;
+          ctx.fillStyle = lit ? 'rgba(251, 191, 36, 0.65)' : 'rgba(15, 23, 42, 0.6)';
+          ctx.fillRect(b.x + 14 + c * 26, b.y + 20 + r * 28, 12, 16);
+        }
+      }
+
+      // Rooftop props
+      if (b.hasAcUnit) {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(b.x + 24, b.y - 18, 30, 18);
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(b.x + 28, b.y - 14, 10, 10);
+      }
+
+      if (b.hasAntenna) {
+        const ax = b.x + b.width - 30;
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(ax, b.y - 42, 3, 42);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(ax + 1.5, b.y - 44, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  private renderPlatforms(ctx: CanvasRenderingContext2D): void {
+    for (const p of this.platforms) {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(p.x, p.y, p.width, p.height);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(p.x, p.y, p.width, 3);
+    }
+  }
 }

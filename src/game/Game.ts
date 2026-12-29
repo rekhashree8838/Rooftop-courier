@@ -1,7 +1,9 @@
 import { GAME_CONFIG } from '../utils/constants';
+import { Level } from './Level';
 
 export class Game {
   private ctx: CanvasRenderingContext2D;
+  private level = new Level();
   private running = false;
   private lastTimestamp = 0;
   private rafId: number | null = null;
@@ -58,12 +60,6 @@ export class Game {
   }
 
   private render(): void {
-    this.ctx.fillStyle = GAME_CONFIG.BACKGROUND_COLOR;
-    this.ctx.fillRect(0, 0, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT);
-
-    // Initialized indicator
-    this.ctx.fillStyle = '#e2e8f0';
-    this.ctx.font = '600 20px system-ui, sans-serif';
-    this.ctx.fillText('Rooftop Courier — Canvas Ready', 24, 24);
+    this.level.render(this.ctx);
   }
 }
