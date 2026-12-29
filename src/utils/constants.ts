@@ -4,4 +4,6 @@ export const GAME_CONFIG = {
   GRAVITY: 1400,
   PLAYER_SPEED: 320,
   JUMP_FORCE: -560,
+  BACKGROUND_COLOR: '#1a1a2e',
+  IMAGE_SMOOTHING: false,
 } as const;
