@@ -151,6 +151,8 @@ export class Game {
       }
       if ((code === 'KeyP' || code === 'Escape') && (this.state === 'playing' || this.state === 'paused')) {
         this.state = this.state === 'playing' ? 'paused' : 'playing';
+        if (this.state === 'paused') this.sound.stopMusic();
+        else this.sound.startMusic();
         return;
       }
       if (this.state === 'paused' && code === 'KeyR') {
@@ -238,6 +240,8 @@ export class Game {
     }
     const baseTime = levelNumber === 1 ? GAME_CONFIG.ROUND_DURATION : 45;
     this.timeRemaining = baseTime + (this.relaxedTimer ? 20 : 0);
+    this.transitionAlpha = 1;
+    this.canvas.style.cursor = 'default';
     this.state = 'playing';
     this.sound.startMusic();
   }
@@ -280,6 +284,7 @@ export class Game {
     this.timeRemaining = Math.max(0, this.timeRemaining - dt);
     if (this.timeRemaining <= 0) {
       this.state = 'game_over';
+      this.sound.stopMusic();
       return;
     }
 
@@ -364,6 +369,7 @@ export class Game {
           // Check level completion / victory
           if (this.deliveredCount >= this.packages.length) {
             this.state = this.currentLevel === 1 ? 'level_complete' : 'victory';
+            this.sound.stopMusic();
           }
         }
       }

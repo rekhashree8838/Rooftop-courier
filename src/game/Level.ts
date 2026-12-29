@@ -144,6 +144,8 @@ export class Level {
     alpha: 0.35 + (i % 5) * 0.12,
   }));
 
+  private skyGradient: CanvasGradient | null = null;
+
   public getSolidObstacles(): Platform[] {
     return this.obstacles;
   }
@@ -179,11 +181,14 @@ export class Level {
   }
 
   private renderSky(ctx: CanvasRenderingContext2D): void {
-    const gradient = ctx.createLinearGradient(0, 0, 0, GAME_CONFIG.HEIGHT);
-    gradient.addColorStop(0, '#0b0d1a');
-    gradient.addColorStop(0.55, '#191d36');
-    gradient.addColorStop(1, '#2b2f54');
-    ctx.fillStyle = gradient;
+    if (!this.skyGradient) {
+      const gradient = ctx.createLinearGradient(0, 0, 0, GAME_CONFIG.HEIGHT);
+      gradient.addColorStop(0, '#0b0d1a');
+      gradient.addColorStop(0.55, '#191d36');
+      gradient.addColorStop(1, '#2b2f54');
+      this.skyGradient = gradient;
+    }
+    ctx.fillStyle = this.skyGradient;
     ctx.fillRect(0, 0, GAME_CONFIG.WIDTH, GAME_CONFIG.HEIGHT);
 
     // Stars
