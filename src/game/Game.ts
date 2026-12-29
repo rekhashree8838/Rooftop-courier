@@ -1,9 +1,12 @@
 import { GAME_CONFIG } from '../utils/constants';
 import { Level } from './Level';
+import { Player, type InputState } from './Player';
 
 export class Game {
   private ctx: CanvasRenderingContext2D;
   private level = new Level();
+  private player = new Player(80, 300);
+  private input: InputState = { left: false, right: false, jump: false };
   private running = false;
   private lastTimestamp = 0;
   private rafId: number | null = null;
@@ -24,6 +27,15 @@ export class Game {
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     this.ctx.imageSmoothingEnabled = GAME_CONFIG.IMAGE_SMOOTHING;
     this.ctx.textBaseline = 'top';
+
+    window.addEventListener('keydown', (e) => this.handleKey(e.code, true));
+    window.addEventListener('keyup', (e) => this.handleKey(e.code, false));
+  }
+
+  private handleKey(code: string, pressed: boolean): void {
+    if (code === 'ArrowLeft' || code === 'KeyA') this.input.left = pressed;
+    if (code === 'ArrowRight' || code === 'KeyD') this.input.right = pressed;
+    if (code === 'Space' || code === 'ArrowUp' || code === 'KeyW') this.input.jump = pressed;
   }
 
   /** Start the main requestAnimationFrame loop. */
@@ -55,11 +67,13 @@ export class Game {
     this.rafId = requestAnimationFrame((t) => this.loop(t));
   }
 
-  private update(_dt: number): void {
-    // Game state updates will be added in subsequent phases.
+  private update(dt: number): void {
+    const solids = [...this.level.buildings, ...this.level.platforms];
+    this.player.update(dt, this.input, solids);
   }
 
   private render(): void {
     this.level.render(this.ctx);
+    this.player.render(this.ctx);
   }
 }
