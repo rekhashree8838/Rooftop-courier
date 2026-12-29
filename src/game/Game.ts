@@ -100,6 +100,10 @@ export class Game {
         this.state = this.state === 'playing' ? 'paused' : 'playing';
         return;
       }
+      if (this.state === 'paused' && code === 'KeyR') {
+        this.startLevel(this.currentLevel, this.currentLevel === 1);
+        return;
+      }
     }
     if (code === 'ArrowLeft' || code === 'KeyA') this.input.left = pressed;
     if (code === 'ArrowRight' || code === 'KeyD') this.input.right = pressed;
@@ -398,7 +402,7 @@ export class Game {
     if (this.state === 'menu') {
       this.renderTitleScreen();
     } else if (this.state === 'paused') {
-      this.renderOverlay('PAUSED', 'Press P or Esc to Resume');
+      this.renderOverlay('PAUSED', 'Press P / Esc to Resume   •   Press R to Restart Level');
     } else if (this.state === 'level_complete') {
       this.renderOverlay(
         `LEVEL ${this.currentLevel} COMPLETE!`,
